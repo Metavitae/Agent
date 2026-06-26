@@ -1,0 +1,45 @@
+name: Libre Group Â· AI Testing Agent
+
+on:
+  # Runs every night at 2am UTC (8pm Mexico City)
+  schedule:
+    - cron: '0 2 * * *'
+
+  # Runs immediately on every push to main
+  push:
+    branches: [ main ]
+
+  # Can be triggered manually from GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  test-all-apps:
+    name: Test All Brand Apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright + Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Run all tests
+        run: node test-all.js
+
+      - name: Upload results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-tests-${{ github.run_id }}
+          path: '*.png'
+          retention-days: 7
